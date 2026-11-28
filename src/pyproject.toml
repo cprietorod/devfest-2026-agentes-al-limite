@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=69.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "devfest-bogota-2026-agentops-demo"
+version = "0.1.0"
+description = "Demo y evaluación de AgentOps, gobernanza y Zero Trust con ADK y Gemini Enterprise Agent Platform (DevFest Bogotá 2026)."
+requires-python = ">=3.12"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Carlos Arturo Prieto Rodríguez" }]
+
+# T-0.0 usa google-adk en local; tras T-0a se agregan y fijan con == las
+# dependencias de despliegue (SDK de Agent Platform, OTLP, mcp, fastapi, uvicorn).
+dependencies = [
+    "google-adk>=2.14.1,<3.0",
+    "google-cloud-aiplatform[agent_engines]>=2.0.0,<3.0",
+    "mcp>=1.6.0,<2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3,<9.0",
+    "ruff>=0.9,<1.0",
+]
+
+[tool.setuptools]
+py-modules = ["config", "main"]
+
+[tool.setuptools.packages.find]
+include = ["agents*", "tools*", "telemetry*", "dashboard*", "eval*", "scripts*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+"scripts/kill_switch.py" = ["S603"]

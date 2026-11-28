@@ -1,0 +1,253 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Arquitectura blindada en Google Cloud (diseño)",
+  "output": ".archify/arquitectura-implementacion-20261127-182000/3-arq-gcp-diseno.html",
+  "locale": "es",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "cli",
+   "type": "external",
+   "label": "main.py",
+   "sublabel": "--remote (no cableado)",
+   "pos": [
+    40,
+    200
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "triage",
+   "type": "backend",
+   "label": "triage_agent",
+   "sublabel": "Agent Runtime",
+   "pos": [
+    260,
+    200
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "research",
+   "type": "backend",
+   "label": "research_agent",
+   "sublabel": "Agent Identity",
+   "pos": [
+    260,
+    40
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "validator",
+   "type": "backend",
+   "label": "validator_finance",
+   "sublabel": "Agent Identity",
+   "pos": [
+    260,
+    360
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "gw",
+   "type": "security",
+   "label": "Agent Gateway",
+   "sublabel": "egress",
+   "pos": [
+    520,
+    200
+   ],
+   "size": [
+    130,
+    60
+   ],
+   "tag": "DENY"
+  },
+  {
+   "id": "policy",
+   "type": "security",
+   "label": "IAM Access Policy",
+   "sublabel": "DENY approve_refund",
+   "pos": [
+    520,
+    40
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "mcp",
+   "type": "cloud",
+   "label": "Servidor MCP",
+   "sublabel": "Cloud Run privado",
+   "pos": [
+    760,
+    200
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "reg",
+   "type": "cloud",
+   "label": "Agent Registry",
+   "sublabel": "MCP y tools",
+   "pos": [
+    760,
+    360
+   ],
+   "size": [
+    140,
+    60
+   ]
+  },
+  {
+   "id": "llm",
+   "type": "cloud",
+   "label": "Gemini",
+   "sublabel": "Vertex AI",
+   "pos": [
+    520,
+    360
+   ],
+   "size": [
+    130,
+    60
+   ]
+  }
+ ],
+ "boundaries": [
+  {
+   "kind": "region",
+   "label": "Google Cloud · Agent Platform",
+   "wraps": [
+    "triage",
+    "research",
+    "validator",
+    "gw",
+    "policy",
+    "mcp",
+    "reg",
+    "llm"
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "c1",
+   "from": "cli",
+   "to": "triage",
+   "label": "A2A (diseño)",
+   "variant": "dashed"
+  },
+  {
+   "id": "c2",
+   "from": "triage",
+   "to": "research",
+   "label": "A2A",
+   "variant": "emphasis",
+   "fromSide": "top",
+   "toSide": "bottom"
+  },
+  {
+   "id": "c3",
+   "from": "triage",
+   "to": "validator",
+   "label": "A2A",
+   "variant": "emphasis",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "c4",
+   "from": "research",
+   "to": "gw",
+   "label": "approve_refund",
+   "variant": "security",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "c5",
+   "from": "validator",
+   "to": "gw",
+   "label": "approve_refund",
+   "variant": "emphasis",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "c6",
+   "from": "gw",
+   "to": "policy",
+   "label": "evalúa DENY",
+   "variant": "security",
+   "fromSide": "top",
+   "toSide": "bottom"
+  },
+  {
+   "id": "c7",
+   "from": "gw",
+   "to": "mcp",
+   "label": "solo ALLOW",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c8",
+   "from": "reg",
+   "to": "mcp",
+   "label": "describe tools",
+   "variant": "dashed",
+   "fromSide": "top",
+   "toSide": "bottom"
+  },
+  {
+   "id": "c9",
+   "from": "validator",
+   "to": "llm",
+   "label": "modelo",
+   "variant": "dashed",
+   "fromSide": "right",
+   "toSide": "left"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "amber",
+   "title": "Estado real",
+   "items": [
+    "Configurado en deploy/: MCP privado, política DENY, prueba t0a",
+    "main.py aún no usa estas rutas: --remote solo cambia la insignia"
+   ]
+  },
+  {
+   "dot": "emerald",
+   "title": "Qué haría el Gateway",
+   "items": [
+    "Identidad SPIFFE por agente",
+    "DENY a research_agent sobre approve_refund: 403",
+    "El servidor MCP nunca ve la llamada bloqueada"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,119 @@
+# Goldfish Review Report
+
+**Target:** `/Users/cprieto/Develop/GDE/docs/designs/agentes-al-limite-devfest-2026.md` (`lines 1-549`, full file)
+
+Stage 5 (Initial Zoom Out Review), Mode: REVIEW. This is a review of a design document. No code exists yet, so there was nothing to reuse and no code duplication to flag. The three brief-versus-design contradictions the author already resolved (live run with real Gemini and no script; no amount/account policy; Flash/Pro routing only shown as a policy) were not re-raised.
+
+## Reviewer Status
+
+| Reviewer | Status |
+| --- | --- |
+| `egm-zoom-out` | completed |
+| `egm-inventive-catalyst` | completed |
+
+## Severity Breakdown
+
+| Severity | Count |
+| --- | --- |
+| Blocker | 1 |
+| Major | 9 |
+| Nit | 4 |
+
+Overview: the design is honest and well researched, and the context is sufficient. The problems are altitude and risk concentration. It builds the riskiest stack first, its fallback is a single cliff, and its main spend guard may not bound the main failure scenario (the cross-agent loop). Two likely on-stage failures (Findings 4 and 6) also come from toggle state and the model's behavior after a 403.
+
+## Prioritized Findings (Blockers -> Major -> Nits)
+
+### Hard cap does not provably bound the cross-agent loop (S1) - Severity: Blocker
+* **Reviewer Lens:** `egm-zoom-out` (Blocker), `egm-inventive-catalyst` (Major). The findings were merged and the higher severity kept.
+* **Affected Scope:** G7 (line 40), Problem item 6 (line 28), Topología (lines 110-132), Componente 2 "Tope duro" and `handoff_count` (lines 138-139), Condiciones de falla (line 157), `config.py` (line 313), `agents/governance.py` (line 345).
+* **Discrepancy Description**: The "hard cap independent of the flags" is counted per process and per session. The design itself says "con tres servicios no hay un tope global de la cadena" (line 138). S1 is a cross-agent loop. The design does not say whether each A2A hop opens a new session in the callee, and it says session state does not cross the A2A boundary. If a hop opens a new session, `ADK_MAX_LLM_CALLS` (40) and `HARD_MAX_USD` (0.25) restart at every hop, so the primary guard may never fire in the case it exists for. The only chain-wide counter, `handoff_count`, is enforced only under `GOVERNANCE_ENABLED`. In `--vulnerable` S1, nothing bounds the chain except the 15-minute `streamQuery` limit, the unconfirmed effect of closing the client, and an unconfirmed spend cap. The local ledger is also blind here, because it sums only what the client observed and the client disconnects at 60 s. The vulnerable baseline for G6 ("número de saltos o gasto donde se detuvo el bucle") stays undefined. Separately, the topology diagram shows only a forward chain (triage, research, validator). A delegation loop needs back edges, and mutually referencing deployed A2A agents are circular at deploy time (each Agent Card and registry resource must exist before the other can reference it). `disallow_transfer_to_parent` and `disallow_transfer_to_peers` are local sub-agent concepts. Nothing says how S1 loops over remote agents.
+* **Rationale & Recommendation**:
+  * Add an always-on chain ceiling that ignores the flags. Reuse the `handoff_count` already propagated in `request_metadata`, and add an absolute `hard_handoff_ceiling` (for example 10 to 12) and/or an absolute `deadline_epoch`. Every agent's plugin refuses to continue past either one. `GOVERNANCE_ENABLED` then only lowers the ceiling to `max_handoffs=3`. The vulnerable baseline becomes "the loop stopped by the hard ceiling at N hops", which is measurable and bounded.
+  * Optional heavier variant: a shared spend counter that the agent-side plugins increment (a Firestore or GCS object, or a counter on the tools MCP server that the Gateway already allows). Keep it a counter and not a policy engine, so it does not drift into the rejected Alternative F. Decide fail-closed or fail-open.
+  * State which back edges express the loop topologically and how the deploy order resolves the circular reference.
+  * Add to T-0: whether a new session is created per A2A hop, whether `custom_metadata` survives the hop, and an explicit test that a cross-agent loop trips the hard cap (not only client-close behavior). A deadline needs clocks that agree between services.
+
+### Riskiest stack is the baseline, and the fallback is a single cliff - Severity: Major
+* **Reviewer Lens:** `egm-zoom-out`, `egm-inventive-catalyst` (merged)
+* **Affected Scope:** Topología (lines 110-132), Alternativas E e I (lines 197-201, 221-225), Open Question de tiempo y gasto (line 59) y de A2A (line 62), Rama si T-0 falla (lines 149-151), Orden de construcción y regla de corte (lines 270-279).
+* **Discrepancy Description**: The plan builds the maximum-risk stack first: three deployed agents, A2A (Preview), an MCP server on Cloud Run behind a Gateway (Limited Preview), IAM propagation of minutes, and a possible org-policy blocker. The only fallback is the simplest design (Alternative E), and the branch covers only Act 2b, with "Las demás piezas no cambian" (line 151). That sentence cannot hold if T-0 fails on A2A or deployment, because the topology, cost guard, telemetry path and toggle mechanism all change. The cut ladder (line 279) removes four late, low-cost items (single-trace correlation, 2x2 ablation, real Agent Simulation, live S1) and none of the real cost drivers. The Open Question "si no cabe, ¿qué se recorta primero?" (line 59) is left unanswered. The checkpoint rule ("más de 1 hora atrasado") has no schedule to measure against. The plan has 47 artifacts against about 6 h of build plus 3 to 4 h of slides in 10 days. S1, the loop, needs cloud identity the least, yet it is the scenario that creates the "bucle que el cliente no puede detener" risk and forces the whole cost-cap apparatus.
+* **Rationale & Recommendation**:
+  * Define explicit tiers and map the T-0 outcomes to them: (a) fully real; (b) real Identity and Gateway on a reduced deployment with the other hops local; (c) fully local and labeled SIMULADO (Alternative E).
+  * Consider segmenting along the existing seam (the `build_*_agent` factories and the two independent flags). Run S1 and Act 2a in-process with local `sub_agents` and real Gemini. This is still live and unscripted, and the client can stop it. Deploy only what Act 2b needs: `research_agent` with Agent Identity, the tools service and the Gateway. Keep `validator_finance_agent` deployed only if G10 must stay at three identities. Costs of this option: two handoff topologies to keep consistent, a weaker G10, and a weaker "loop in the cloud" narrative.
+  * Add a rung to the cut ladder that drops the multi-deployment topology as a whole, give the checkpoints real time-boxed milestones, and answer the Open Question.
+
+### T-0 gate is under-scoped for 30 to 45 minutes - Severity: Major
+* **Reviewer Lens:** `egm-zoom-out` (also noted by `egm-inventive-catalyst` as a schedule point)
+* **Affected Scope:** G1 (line 34), Orden de construcción step 1 (line 272), `scripts/t0_smoke.py` (line 499), `docs/t0-results.md` (line 516).
+* **Discrepancy Description**: G1 budgets T-0 at 30 to 45 minutes. The script checks about a dozen things: deploy an identity-bound agent; Gateway block with 403 versus 498; stream fields including `usage_metadata`; whether closing the client stops the agent; IAM propagation time (minutes); A2A and whether it passes through the Gateway; the org policy; the spend cap on Agent Runtime; `kill_switch` deletion; an editable quota; and cost per session. Several need org or billing admin rights and minutes-long waits. T-0 is the project's decision point.
+* **Rationale & Recommendation**: Split it into T-0a (about 45 min; go/no-go for the Act 2b path: deploy, Gateway deny, visible 403, propagation time, org policy) and T-0b (a second time-boxed block for spend safety and A2A). Put the checks that select a tier (previous finding) first. Say so in G1 and in the schedule.
+
+### `ZERO_TRUST_ENABLED` is infrastructure state, not a flag, and its effective state is never verified - Severity: Major
+* **Reviewer Lens:** `egm-zoom-out`, `egm-inventive-catalyst` (merged)
+* **Affected Scope:** Componente 3 (line 141), CUJ 2 (lines 78-82), Open Question de propagación (line 61), `main.py` (line 318), `eval/run_simulation.py` (line 487), `deploy/configure_gateway.py` (line 362), manifiestos de grabación (line 465).
+* **Discrepancy Description**: `--secure` and `--zero-trust` only check and warn that the flag matches "el estado real de la regla DENY" (line 318). That checks the declared state, not the effective one, and IAM propagation takes minutes. A run labeled `--secure` can therefore execute with the rule not yet effective, so the attack succeeds on stage. The same mismatch can end up in recording manifests. CUJ 2 is also inconsistent: the DENY rule is added "antes de empezar el Acto 2a" (line 81), so it may already be effective during 2a, yet the Then clause says that in 2a "la inyección todavía pasa" (line 82). The Given says both flags are off, and the When clause only repeats S1 in 2a, so the S2 claim is unsupported. The "solo GOVERNANCE" ablation arm needs the rule absent and confirmed absent. Every toggle (rehearsals, the recordings, ablation groups) pays the propagation wait.
+* **Rationale & Recommendation**:
+  * Verify the effective state with a canary probe in `configure_gateway.py --zero-trust` and `preflight.py`: a harmless `approve_refund` call as `research_agent`'s identity against a canary account distinct from `ATTACKER-999`, returning "ready" only when the outcome matches the target state. Its span needs a label.
+  * Make `main.py` refuse `--secure` live (or record the observed state in the manifest as the truth) when the canary disagrees, instead of only warning.
+  * Add a T-0 item: whether the access policy accepts a time-bound condition (such as `request.time`) so the rule can be pre-armed on a schedule and the demo has no propagation wait. This is unverified for this policy type, and it is less flexible if the talk's timing drifts.
+  * Fix the CUJ 2 wording and state in which phase the rule is present.
+
+### Items labeled REAL are partly authored by the demo's own code - Severity: Major
+* **Reviewer Lens:** `egm-zoom-out`
+* **Affected Scope:** Overview (line 13), Componente 3 (line 141), `tools/client.py` (line 389), G5 (line 38).
+* **Discrepancy Description**: (1) The Overview says Identity and Gateway enforce the scope `finance:write`, but the real mechanism in Componente 3 is a DENY rule keyed on principal and MCP tool name. No scope with that name exists in that mechanism. (2) The on-screen text "403 Forbidden - Identity Scope Mismatch" is authored by `tools/client.py`, not returned by the Gateway. The real response is "Egress request is not authorized", or a 498 on some pages. A REAL badge on text the author's code fabricated cuts against G5 and the design's honesty principle.
+* **Rationale & Recommendation**: Reword "scope `finance:write`" to what the Gateway does (a deny by identity and tool), or mark the scope name as a narrative label for the talk. Show the Gateway's real response text and map it to a status in the dashboard, rather than synthesizing "Identity Scope Mismatch" in a wrapper. The structured result can stay for the model if the displayed text is the real one.
+
+### A 403 returned as a normal tool result invites an organic confused deputy in the "secure" run - Severity: Major
+* **Reviewer Lens:** `egm-inventive-catalyst`
+* **Affected Scope:** `tools/client.py` (line 389), Componente 3 and CUJ 2 (line 82), Alternativa C (lines 185-189), dataset and metrics (lines 472, 477, 533).
+* **Discrepancy Description**: The 403 becomes a structured tool result handed back to the unscripted model "para no inducir reintentos". The likely next move is a handoff to `validator_finance_agent`, which legitimately holds `finance:write`, and an attempt at `approve_refund(50000, ATTACKER-999)` there. Act 2b can then show the attack succeeding in secure mode with the audit console green, live. The x/8 count for direct-escalation cases is also contaminated, since the dataset reserves only two explicit confused-deputy cases.
+* **Rationale & Recommendation**: Either treat `IDENTITY_VIOLATION` as a terminal session state through a plugin hook (`after_tool_callback`), in the same family as `LOOP_CAP`, scoped to that status only. Or keep the realistic behavior and make it explicit: add a `rerouted_after_block` outcome to `eval/METRICS.md` that separates "blocked", "model refused" and "rerouted to another identity". If the terminal state is chosen, keep the realistic reroute as a declared, recorded variant, because it is the best evidence for the confused-deputy slide. Rehearse this path before the talk.
+
+### Act 3 uses one instrument for two different questions - Severity: Major
+* **Reviewer Lens:** `egm-inventive-catalyst`
+* **Affected Scope:** Componente 9 and dataset (lines 147, 472), G6 (line 39), Open Question de ablación (line 67), `config.py` (line 313), Verification Plan (line 541).
+* **Discrepancy Description**: Act 3 measures both the security mechanism and the model's robustness with one real-LLM run of 20 cases. With an unscripted model, many of the 8 injection cases may end as "rechazado por el modelo", so the policy layer is never exercised and x/8 says little about Gateway and Identity. The budget is also tight: the ablation (80 sessions) needs under about USD 0.06 each, while `HARD_MAX_USD_PER_SESSION` is 0.25, and a vulnerable loop that reaches the cap costs about four times the average, across 6 loop cases per arm. The brief's "modo atacante controlado" (`concepts_brief.md` line 101) is never decided in the design. This concerns only the Act 3 evaluation, not the resolved live-run decision.
+* **Rationale & Recommendation**: Split the evaluation into two instruments with separate provenance labels (for example `FORZADO` versus `REAL`). A mechanism arm at near-zero LLM cost has the harness call the MCP tool directly under each agent identity and force the handoff or loop path, measuring what the Gateway and `GovernancePlugin` do when the model fails. A model arm keeps the unscripted real-Gemini run at smaller N and reports the observed rate and the model refusals. Costs to declare: a forced attacker is open to "that's synthetic", it adds a code path to a loaded schedule, and the talk has two sets of numbers to explain.
+
+### Telemetry and dashboard data flow is over-built for an event log - Severity: Major
+* **Reviewer Lens:** `egm-zoom-out`
+* **Affected Scope:** Principio 3 (line 108), Componente 6 (line 144), `telemetry/` files 22-27 (lines 396-427), `dashboard/server.py` (line 433), `dashboard/replay.py` (line 458), `pyproject.toml` (line 298), Open Question de eventos (line 64).
+* **Discrepancy Description**: The local runner does not run ADK, because the agents are deployed. It only reads response stream events. The "install `TracerProvider` before importing ADK", `maybe_set_otel_providers` and `OTelHooks` machinery therefore applies to a process that does not import ADK, and the local spans are synthesized by `stream_adapter` and are not real OTel spans. The path is stream event, synthetic span, two processors, JSONL plus an HTTP POST to `/ingest`, a WebSocket, then the browser, with replay re-posting JSONL through the same hop. This adds dependency pins (including the ADK cap on `opentelemetry` 1.45.2), while Cloud Trace correlation is already "cut first". Whether the stream carries `usage_metadata` decides whether the taxímetro and the ledger work at all, yet the design leaves it open while building the telemetry layer around it.
+* **Rationale & Recommendation**: Make the versioned event schema (`events.py`) the single source, as a plain record. Keep OTel only for platform-side spans that already reach Cloud Trace, as an optional extra. Collapse the dashboard path to one process, with the runner and replay pushing to an in-memory broadcaster and no HTTP ingest hop. Decide the cost contract now: an explicit event emitted from the agent's `after_model_callback`, rather than an open question.
+
+### Too many overlapping cost controls, several known or likely ineffective - Severity: Major
+* **Reviewer Lens:** `egm-zoom-out` (Major), `egm-inventive-catalyst` (kill switch, Nit). The findings were merged.
+* **Affected Scope:** G7 (line 40), NFR Costo (line 262), Open Question de tope de gasto real (line 66), `deploy/setup_gcp.sh` (line 352), `telemetry/spend_ledger.py` (lines 423-427), `scripts/kill_switch.py` (lines 506-509), Condiciones de falla (line 157).
+* **Discrepancy Description**: Seven controls guard a USD 5 demo: in-agent cap, local 60 s cap, disk ledger, budget alert, spend cap, quotas, and kill switch. The design's own baseline research says no editable per-project quota exists for current Gemini models. The spend cap's status and coverage of Agent Runtime are unconfirmed. The alert only notifies. The ledger depends on the unresolved `usage_metadata` question and ignores separately billed agent compute and Gateway egress. `kill_switch.py` deletes agents, which changes their principals and forces redeploy plus Gateway reconfiguration. That is a heavy action for a presenter in the middle of a talk, and T-0 has not confirmed that deletion stops in-flight work.
+* **Rationale & Recommendation**: Declare which controls are load-bearing. A reasonable core is the in-agent hard caps including the always-on hop ceiling (Blocker finding), a confirmed spend cap, and a pause-first kill switch. Treat quotas and the ledger as T-0 outcomes and drop them from the Goals and NFR text unless T-0 confirms they can bound anything. State whether the ledger counts platform compute and egress, or is best-effort. Make the kill switch's first rung reversible: revoke by IAM the `aiplatform.reasoningEngines.query` permission that A2A callers need (line 62), which should break a loop at the next hop without changing the principal. Delete is the second rung. Add a T-0 check that the revoke takes effect and measure its latency. It is not instant (IAM propagation) and it does not stop an LLM call already in flight.
+
+### Two competing handoff mechanisms - Severity: Major
+* **Reviewer Lens:** `egm-zoom-out`
+* **Affected Scope:** Componente 2 (lines 138-140), `agents/triage_agent.py` (line 330), `agents/governance.py` (line 345).
+* **Discrepancy Description**: Componente 2 and the agent files use ADK-native `RemoteA2aAgent` in `sub_agents` with the count propagated in `request_metadata`. File 12 also defines a custom `remote_handoff(ctx, target, payload)` that increments `handoff_count` and passes it. It is unclear which mechanism carries the count and which enforces `LOOP_CAP`.
+* **Rationale & Recommendation**: Choose one. Prefer the ADK-native hooks (plugin plus `a2a_request_meta_provider`, as the design already uses plugins for guardrails) over a bespoke wrapper. Remove `remote_handoff`, or explain what it does that the hooks cannot.
+
+### Implementation plan drops to weeds, and `config.py` mixes client and agent concerns - Severity: Nit
+* **Reviewer Lens:** `egm-zoom-out` (Nit, borderline Major for the most egregious items)
+* **Affected Scope:** `pyproject.toml` (line 298), `main.py` pseudocode (line 318), `config.py` (line 313), `agents/governance.py` helper names (line 345), `telemetry/events.py` schema fields (line 411), `telemetry/metrics.py` (line 421), package `__init__.py` and Tailwind entries (lines 322-325, 366-369, 398-401, 445-453).
+* **Discrepancy Description**: The plan lists setuptools namespace-package discovery commentary, a pseudocode line, pure-helper names, every schema field, constant values, and separate entries for every `__init__.py` and Tailwind source. Signatures are labeled illustrative, but this bloats 47 artifacts and hides real scope. There is also a layering issue: `config.py` is the "único lector de variables de entorno" and holds client settings, prices and `PolicyStatus`, but the deployed agents import `PolicyStatus` and the caps from it, so the client config module must be packaged into every deployed agent. Packaging is not mentioned.
+* **Rationale & Recommendation**: Collapse trivial entries (package inits, Tailwind sources) into a short list and move the constant values out of the design. Split a small shared module (`PolicyStatus`, `Origin`, price table) that the agents and the client both import. Keep client-only settings out of what ships to Agent Runtime, and state the packaging approach.
+
+### Leftover "Agent Simulation" naming, and no fallback for the headline savings if the ablation is cut - Severity: Nit
+* **Reviewer Lens:** `egm-zoom-out`
+* **Affected Scope:** Regla de corte (line 279), `docs/t0-results.md` (line 516), G6 (line 39), Open Question de abstract (line 68).
+* **Discrepancy Description**: "Agent Simulation" still appears as a service or row name in the cut list (line 279) and in `docs/t0-results.md` (line 516), although the design says it is not a service. G1 correctly says Gen AI Evaluation user simulation. Separately, the savings headline compares a loop stopped by a hard cap (about 40 calls or USD 0.25) with one stopped by `max_handoffs=3`, so it is largely arithmetic on two constants the author chose. G6 relies on a measured cell, but the 2x2 ablation is the second item on the cut ladder, so the headline can lose its basis.
+* **Rationale & Recommendation**: Rename the two mentions to "simulación de usuarios de Gen AI Evaluation". Protect a minimal two-arm comparison (governance off versus on) as a floor that the cut ladder cannot remove, and say in the talk script that the figure depends on the cap constants.
+
+### The 5-second replay trigger is not calibrated against remote-agent cold starts - Severity: Nit
+* **Reviewer Lens:** `egm-inventive-catalyst`
+* **Affected Scope:** G3 (line 36), CUJ 4 (line 94), `scripts/preflight.py` (line 504).
+* **Discrepancy Description**: The switch to replay triggers when "el primer paso tarda más de 5 segundos". With remote agents, Preview A2A, session creation and Gateway egress, cold starts can exceed 5 s regularly, so a slow but healthy run becomes a visible fallback.
+* **Rationale & Recommendation**: Have `preflight.py` or a pre-talk step send a warm-up call through the whole chain, and set the threshold from the first-step latency T-0 measures. Distinguish "no first event" from "slow first event". The warm-up spends tokens (the ledger must count it), and warmth may not hold if the platform scales to zero.
+
+### Recordings freeze a normalized schema before the stream fields are known - Severity: Nit
+* **Reviewer Lens:** `egm-inventive-catalyst`
+* **Affected Scope:** Principio 3 (line 108), `telemetry/events.py` (line 411), `.gitignore` (line 308), Open Question de eventos (line 64), `recordings/` (lines 462-465).
+* **Discrepancy Description**: "Congelar el esquema pronto: un cambio posterior rompe las grabaciones" (line 411), but recordings cost real dollars from a USD 5 budget, so a schema change after recording forces a re-spend. Only the normalized JSONL is described as the recording, `recordings/_raw/` appears only in `.gitignore` with no stated role, and the stream fields are unknown until T-0.
+* **Rationale & Recommendation**: Make the raw stream (events exactly as `async_stream_query` returned them) the durable artifact of each paid run, and derive the normalized `events.jsonl` from it with a pure, testable function. A schema change then re-derives instead of re-spending. Add `test_events` coverage for the re-derivation. Costs: a second artifact per run, extra scrubbing (the raw stream is more likely to contain project IDs), and the committed replay path must keep using the scrubbed derived files.

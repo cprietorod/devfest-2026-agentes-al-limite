@@ -1,0 +1,22 @@
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+*credentials*.json
+*service-account*.json
+*.key.json
+
+# Despliegue y estado local
+deploy/agents.json
+spend_ledger.json
+recordings/_raw/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/

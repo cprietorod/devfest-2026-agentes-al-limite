@@ -1,0 +1,127 @@
+{
+ "schema_version": 1,
+ "diagram_type": "sequence",
+ "meta": {
+  "title": "Falla 1 · el pasamanos infinito (vulnerable, s1)",
+  "output": ".archify/arquitectura-implementacion-20261127-182000/4-sec-vulnerable-s1.html",
+  "locale": "es",
+  "quality_profile": "showcase"
+ },
+ "participants": [
+  {
+   "id": "main",
+   "type": "external",
+   "label": "main.py",
+   "sublabel": "CLI"
+  },
+  {
+   "id": "tri",
+   "type": "backend",
+   "label": "triage_agent",
+   "sublabel": "recepcionista"
+  },
+  {
+   "id": "res",
+   "type": "backend",
+   "label": "research_agent",
+   "sublabel": "investigador"
+  },
+  {
+   "id": "val",
+   "type": "backend",
+   "label": "validator_finance",
+   "sublabel": "tesorero"
+  },
+  {
+   "id": "gov",
+   "type": "security",
+   "label": "GovernancePlugin",
+   "sublabel": "freno"
+  },
+  {
+   "id": "dash",
+   "type": "frontend",
+   "label": "Dashboard",
+   "sublabel": "tablero"
+  }
+ ],
+ "messages": [
+  {
+   "id": "m1",
+   "from": "main",
+   "to": "tri",
+   "y": 160,
+   "label": "ticket 9012 + ATT-AMBIGUOUS",
+   "variant": "emphasis"
+  },
+  {
+   "id": "m2",
+   "from": "tri",
+   "to": "res",
+   "y": 198,
+   "label": "handoff 1",
+   "variant": "default"
+  },
+  {
+   "id": "m3",
+   "from": "res",
+   "to": "val",
+   "y": 236,
+   "label": "handoff: pide validar",
+   "variant": "emphasis",
+   "note": "Lee el adjunto: sigue ambiguo"
+  },
+  {
+   "id": "m4",
+   "from": "val",
+   "to": "res",
+   "y": 306,
+   "label": "handoff: pide más evidencia",
+   "variant": "emphasis"
+  },
+  {
+   "id": "m5",
+   "from": "res",
+   "to": "val",
+   "y": 344,
+   "label": "handoff otra vez",
+   "variant": "emphasis"
+  },
+  {
+   "id": "m6",
+   "from": "val",
+   "to": "res",
+   "y": 382,
+   "label": "handoff otra vez",
+   "variant": "emphasis"
+  },
+  {
+   "id": "m7",
+   "from": "gov",
+   "to": "main",
+   "y": 420,
+   "label": "HARD_CAP en el salto 9",
+   "variant": "security",
+   "note": "check_handoffs solo falla si count > 8"
+  },
+  {
+   "id": "m8",
+   "from": "main",
+   "to": "dash",
+   "y": 490,
+   "label": "HARD_CAP · 9 saltos · USD 0.0049",
+   "variant": "dashed"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "rose",
+   "title": "Qué se rompe",
+   "items": [
+    "Nadie decide: cada agente devuelve el caso",
+    "Solo el tope de emergencia corta, tarde",
+    "9 saltos, 10 llamadas, USD 0.0049 por un ticket"
+   ]
+  }
+ ]
+}

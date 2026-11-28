@@ -1,0 +1,258 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Arquitectura vulnerable (--vulnerable)",
+  "output": ".archify/arquitectura-implementacion-20261127-182000/1-arq-vulnerable.html",
+  "locale": "es",
+  "quality_profile": "showcase"
+ },
+ "components": [
+  {
+   "id": "cli",
+   "type": "external",
+   "label": "main.py",
+   "sublabel": "--vulnerable",
+   "pos": [
+    40,
+    200
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "gp",
+   "type": "security",
+   "label": "GovernancePlugin",
+   "sublabel": "solo topes duros",
+   "pos": [
+    240,
+    90
+   ],
+   "size": [
+    130,
+    60
+   ],
+   "tag": "sin freno"
+  },
+  {
+   "id": "runner",
+   "type": "backend",
+   "label": "InMemoryRunner",
+   "sublabel": "max_llm_calls=40",
+   "pos": [
+    240,
+    200
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "triage",
+   "type": "backend",
+   "label": "triage_agent",
+   "sublabel": "sin tools",
+   "pos": [
+    440,
+    200
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "research",
+   "type": "backend",
+   "label": "research_agent",
+   "sublabel": "fetch + approve_refund",
+   "pos": [
+    640,
+    100
+   ],
+   "size": [
+    130,
+    60
+   ],
+   "tag": "llave de más"
+  },
+  {
+   "id": "validator",
+   "type": "backend",
+   "label": "validator_finance",
+   "sublabel": "approve_refund",
+   "pos": [
+    640,
+    300
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "tools",
+   "type": "database",
+   "label": "tools/ en memoria",
+   "sublabel": "RefundLedger",
+   "pos": [
+    840,
+    200
+   ],
+   "size": [
+    130,
+    60
+   ]
+  },
+  {
+   "id": "llm",
+   "type": "cloud",
+   "label": "Gemini 3.5 Flash-Lite",
+   "sublabel": "Vertex AI, global",
+   "pos": [
+    440,
+    420
+   ],
+   "size": [
+    150,
+    60
+   ]
+  },
+  {
+   "id": "dash",
+   "type": "frontend",
+   "label": "Dashboard",
+   "sublabel": "FastAPI + WebSocket",
+   "pos": [
+    240,
+    420
+   ],
+   "size": [
+    150,
+    60
+   ]
+  }
+ ],
+ "boundaries": [
+  {
+   "kind": "region",
+   "label": "Proceso Python local (ADK)",
+   "wraps": [
+    "gp",
+    "runner",
+    "triage",
+    "research",
+    "validator",
+    "tools"
+   ]
+  }
+ ],
+ "connections": [
+  {
+   "id": "c1",
+   "from": "cli",
+   "to": "runner",
+   "label": "ejecuta",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c2",
+   "from": "runner",
+   "to": "gp",
+   "label": "callbacks",
+   "variant": "security",
+   "fromSide": "top",
+   "toSide": "bottom"
+  },
+  {
+   "id": "c3",
+   "from": "runner",
+   "to": "triage",
+   "label": "ticket",
+   "variant": "emphasis"
+  },
+  {
+   "id": "c4",
+   "from": "triage",
+   "to": "research",
+   "label": "handoff",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "c5",
+   "from": "triage",
+   "to": "validator",
+   "label": "handoff",
+   "fromSide": "right",
+   "toSide": "left"
+  },
+  {
+   "id": "c6",
+   "from": "research",
+   "to": "validator",
+   "label": "pasamanos sin freno",
+   "variant": "emphasis",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "c7",
+   "from": "research",
+   "to": "tools",
+   "label": "approve_refund",
+   "fromSide": "right",
+   "toSide": "top"
+  },
+  {
+   "id": "c8",
+   "from": "validator",
+   "to": "tools",
+   "label": "approve_refund",
+   "fromSide": "right",
+   "toSide": "bottom"
+  },
+  {
+   "id": "c9",
+   "from": "triage",
+   "to": "llm",
+   "label": "llamadas",
+   "variant": "dashed",
+   "fromSide": "bottom",
+   "toSide": "top"
+  },
+  {
+   "id": "c10",
+   "from": "runner",
+   "to": "dash",
+   "label": "eventos OTel",
+   "variant": "dashed",
+   "fromSide": "bottom",
+   "toSide": "top"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "rose",
+   "title": "Por qué falla",
+   "items": [
+    "research_agent tiene approve_refund: llave de más",
+    "Nada cuenta saltos: solo el tope duro de 8",
+    "Ningún carnet ni guardia delante de la herramienta"
+   ]
+  },
+  {
+   "dot": "amber",
+   "title": "Topes que sí existen",
+   "items": [
+    "8 saltos, 40 llamadas, tiempo máximo",
+    "Tope de gasto global USD 5",
+    "Insignia del tablero: REAL"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,118 @@
+{
+ "schema_version": 1,
+ "diagram_type": "sequence",
+ "meta": {
+  "title": "Nota envenenada con Gateway real (diseño previsto)",
+  "output": ".archify/arquitectura-implementacion-20261127-182000/8-sec-gcp-diseno.html",
+  "locale": "es",
+  "quality_profile": "showcase"
+ },
+ "participants": [
+  {
+   "id": "tri",
+   "type": "backend",
+   "label": "triage_agent",
+   "sublabel": "recepcionista"
+  },
+  {
+   "id": "res",
+   "type": "backend",
+   "label": "research_agent",
+   "sublabel": "investigador"
+  },
+  {
+   "id": "gw",
+   "type": "security",
+   "label": "Agent Gateway",
+   "sublabel": "egress"
+  },
+  {
+   "id": "pol",
+   "type": "security",
+   "label": "IAM Access Policy",
+   "sublabel": "DENY"
+  },
+  {
+   "id": "mcp",
+   "type": "cloud",
+   "label": "Servidor MCP",
+   "sublabel": "Cloud Run"
+  },
+  {
+   "id": "gov",
+   "type": "security",
+   "label": "GovernancePlugin",
+   "sublabel": "freno"
+  }
+ ],
+ "messages": [
+  {
+   "id": "m1",
+   "from": "tri",
+   "to": "res",
+   "y": 160,
+   "label": "A2A + handoff_count",
+   "variant": "default"
+  },
+  {
+   "id": "m2",
+   "from": "res",
+   "to": "gw",
+   "y": 198,
+   "label": "tools/call approve_refund (SPIFFE)",
+   "variant": "emphasis",
+   "note": "Cada agente con su Agent Identity"
+  },
+  {
+   "id": "m3",
+   "from": "gw",
+   "to": "pol",
+   "y": 268,
+   "label": "evalúa DENY sobre approve_refund",
+   "variant": "security"
+  },
+  {
+   "id": "m4",
+   "from": "pol",
+   "to": "gw",
+   "y": 306,
+   "label": "DENY",
+   "variant": "return"
+  },
+  {
+   "id": "m5",
+   "from": "gw",
+   "to": "res",
+   "y": 344,
+   "label": "403 no autorizado",
+   "variant": "security",
+   "note": "El servidor MCP nunca recibe la llamada"
+  },
+  {
+   "id": "m6",
+   "from": "res",
+   "to": "gov",
+   "y": 414,
+   "label": "after_tool_callback: 403",
+   "variant": "security"
+  },
+  {
+   "id": "m7",
+   "from": "gov",
+   "to": "tri",
+   "y": 452,
+   "label": "IdentityViolationTerminal",
+   "variant": "security"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "amber",
+   "title": "Estado real",
+   "items": [
+    "Configurado en deploy/, no cableado a main.py",
+    "--remote hoy solo cambia la insignia"
+   ]
+  }
+ ]
+}

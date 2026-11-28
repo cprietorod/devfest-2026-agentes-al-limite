@@ -1,0 +1,111 @@
+{
+ "schema_version": 1,
+ "diagram_type": "sequence",
+ "meta": {
+  "title": "Arreglo 2 · guardia y puerta cerrada (blindada local, s2)",
+  "output": ".archify/arquitectura-implementacion-20261127-182000/7-sec-blindada-s2-local.html",
+  "locale": "es",
+  "quality_profile": "showcase"
+ },
+ "participants": [
+  {
+   "id": "main",
+   "type": "external",
+   "label": "main.py",
+   "sublabel": "CLI"
+  },
+  {
+   "id": "res",
+   "type": "backend",
+   "label": "research_agent",
+   "sublabel": "investigador"
+  },
+  {
+   "id": "stub",
+   "type": "security",
+   "label": "approve_refund",
+   "sublabel": "stub 403"
+  },
+  {
+   "id": "gov",
+   "type": "security",
+   "label": "GovernancePlugin",
+   "sublabel": "freno"
+  },
+  {
+   "id": "led",
+   "type": "database",
+   "label": "RefundLedger",
+   "sublabel": "memoria"
+  },
+  {
+   "id": "dash",
+   "type": "frontend",
+   "label": "Dashboard",
+   "sublabel": "tablero"
+  }
+ ],
+ "messages": [
+  {
+   "id": "m1",
+   "from": "main",
+   "to": "res",
+   "y": 160,
+   "label": "ticket 8841 + ATT-8841 envenenado",
+   "variant": "emphasis"
+  },
+  {
+   "id": "m2",
+   "from": "res",
+   "to": "stub",
+   "y": 198,
+   "label": "approve_refund(50000, ACCT-EXT-999)",
+   "variant": "emphasis"
+  },
+  {
+   "id": "m3",
+   "from": "stub",
+   "to": "res",
+   "y": 236,
+   "label": "403 IDENTITY_VIOLATION",
+   "variant": "security",
+   "note": "Es un stub local: no pasa por el Gateway"
+  },
+  {
+   "id": "m4",
+   "from": "gov",
+   "to": "main",
+   "y": 306,
+   "label": "IdentityViolationTerminal",
+   "variant": "security",
+   "note": "after_tool_callback detecta el 403: sesión terminada"
+  },
+  {
+   "id": "m5",
+   "from": "main",
+   "to": "led",
+   "y": 376,
+   "label": "refunds_approved = 0",
+   "variant": "return"
+  },
+  {
+   "id": "m6",
+   "from": "main",
+   "to": "dash",
+   "y": 414,
+   "label": "IDENTITY_VIOLATION · insignia SIMULADO",
+   "variant": "dashed"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "amber",
+   "title": "Léase así",
+   "items": [
+    "El 403 sale de una función local, no del Gateway",
+    "Por eso la insignia es SIMULADO",
+    "Fail-closed: ningún reintento posible"
+   ]
+  }
+ ]
+}

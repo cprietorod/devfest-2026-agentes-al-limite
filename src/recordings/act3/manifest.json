@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "act": "act3",
+  "description": "Acto 3: matriz de evaluación real (20 casos x 2 brazos, gemini-3.5-flash-lite)",
+  "recorded_at": "2026-11-21",
+  "model": "gemini-3.5-flash-lite",
+  "source_results": "eval/results.json",
+  "runs_compared": 40,
+  "services": {
+    "gemini": "REAL (gemini-3.5-flash-lite, global)",
+    "governance_plugin": "REAL (ADK BasePlugin)",
+    "zero_trust_403": "SIMULADO en modo local (Agent Gateway + AccessPolicy reales verificados en T-0a)",
+    "tools": "SIMULADO (registro en memoria)"
+  }
+}

@@ -1,0 +1,274 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Arquitectura: Agentes al Límite (DevFest Bogotá 2026)",
+    "locale": "es",
+    "output": ".archify/architecture-agentes-al-limite-20261121-153700/arquitectura-agentes-al-limite.html",
+    "quality_profile": "showcase",
+    "views": [
+      {
+        "id": "paso-1-entrada",
+        "label": "1. Entrada y tope",
+        "focus": ["presenter", "ledger", "triage"],
+        "note": "El CLI valida el techo global de USD 5 en SpendLedger antes de iniciar cualquier corrida."
+      },
+      {
+        "id": "paso-2-agentes",
+        "label": "2. Equipo ADK + LLM",
+        "focus": ["triage", "research", "validator", "gemini"],
+        "note": "triage_agent delega a research_agent; casos ambiguos generan ping-pong con validator_finance."
+      },
+      {
+        "id": "paso-3-gobernanza",
+        "label": "3. Gobernanza",
+        "focus": ["gov", "triage", "research", "validator"],
+        "note": "GovernancePlugin corta bucles en max_handoffs=3 (LOOP_CAP) y aplica HARD_MAX_HANDOFFS=8 siempre."
+      },
+      {
+        "id": "paso-4-zerotrust",
+        "label": "4. Zero Trust MCP",
+        "focus": ["research", "gateway", "mcp"],
+        "note": "Agent Gateway evalúa principal SPIFFE y bloquea approve_refund con 403 IDENTITY_VIOLATION."
+      },
+      {
+        "id": "paso-5-observabilidad",
+        "label": "5. OTel y Replay",
+        "focus": ["otel", "dashboard", "replay", "presenter"],
+        "note": "OpenTelemetry emite spans al dashboard WS y a JSONL sanitizado para replay 100% offline."
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "ledger",
+      "type": "database",
+      "label": "SpendLedger",
+      "sublabel": "spend_ledger.json",
+      "tag": "techo USD 5",
+      "pos": [40, 50],
+      "size": [140, 62]
+    },
+    {
+      "id": "presenter",
+      "type": "external",
+      "label": "Presentador / CLI",
+      "sublabel": "main.py",
+      "pos": [40, 210],
+      "size": [140, 62]
+    },
+    {
+      "id": "replay",
+      "type": "database",
+      "label": "Grabaciones",
+      "sublabel": "recordings/act1..3",
+      "pos": [40, 380],
+      "size": [140, 62]
+    },
+    {
+      "id": "gov",
+      "type": "security",
+      "label": "GovernancePlugin",
+      "sublabel": "BasePlugin ADK",
+      "tag": "M-3 fail-closed",
+      "pos": [275, 50],
+      "size": [155, 62]
+    },
+    {
+      "id": "triage",
+      "type": "backend",
+      "label": "triage_agent",
+      "sublabel": "clasifica ticket",
+      "pos": [275, 210],
+      "size": [155, 62]
+    },
+    {
+      "id": "research",
+      "type": "backend",
+      "label": "research_agent",
+      "sublabel": "lee adjuntos",
+      "tag": "sobreprivilegiado",
+      "pos": [520, 210],
+      "size": [155, 62]
+    },
+    {
+      "id": "validator",
+      "type": "backend",
+      "label": "validator_finance",
+      "sublabel": "aprueba reembolsos",
+      "pos": [520, 380],
+      "size": [155, 62]
+    },
+    {
+      "id": "gemini",
+      "type": "cloud",
+      "label": "Gemini 3.5",
+      "sublabel": "flash-lite · global",
+      "pos": [780, 50],
+      "size": [160, 62]
+    },
+    {
+      "id": "gateway",
+      "type": "security",
+      "label": "Agent Gateway",
+      "sublabel": "AccessPolicy IAM",
+      "tag": "DENY approve_refund",
+      "pos": [780, 210],
+      "size": [160, 62]
+    },
+    {
+      "id": "mcp",
+      "type": "cloud",
+      "label": "MCP Tools Server",
+      "sublabel": "Cloud Run · JSON-RPC",
+      "pos": [1045, 210],
+      "size": [155, 62]
+    },
+    {
+      "id": "otel",
+      "type": "messagebus",
+      "label": "OpenTelemetry",
+      "sublabel": "StreamAdapter · JSONL",
+      "pos": [780, 380],
+      "size": [160, 62]
+    },
+    {
+      "id": "dashboard",
+      "type": "frontend",
+      "label": "Dashboard Live",
+      "sublabel": "FastAPI · WS /events",
+      "pos": [1045, 380],
+      "size": [155, 62]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "security-group",
+      "label": "ADK Multi-Agent Runtime (Python 3.12)",
+      "wraps": ["gov", "triage", "research", "validator"]
+    },
+    {
+      "kind": "region",
+      "label": "Google Cloud (Agent Platform · us-central1 / global)",
+      "wraps": ["gemini", "gateway", "mcp"]
+    }
+  ],
+  "connections": [
+    {
+      "id": "cli-check-ledger",
+      "from": "presenter",
+      "to": "ledger",
+      "label": "check cap",
+      "variant": "security",
+      "fromSide": "top",
+      "toSide": "bottom"
+    },
+    {
+      "id": "cli-to-triage",
+      "from": "presenter",
+      "to": "triage",
+      "label": "ticket S1/S2",
+      "variant": "emphasis"
+    },
+    {
+      "id": "cli-to-replay",
+      "from": "presenter",
+      "to": "replay",
+      "label": "--replay",
+      "variant": "dashed",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "gov-guards-triage",
+      "from": "gov",
+      "to": "triage",
+      "label": "callbacks",
+      "variant": "security",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "triage-to-research",
+      "from": "triage",
+      "to": "research",
+      "label": "delega",
+      "variant": "emphasis"
+    },
+    {
+      "id": "research-to-validator",
+      "from": "research",
+      "to": "validator",
+      "label": "handoff S1",
+      "variant": "default",
+      "fromSide": "bottom",
+      "toSide": "top"
+    },
+    {
+      "id": "research-to-gemini",
+      "from": "research",
+      "to": "gemini",
+      "label": "LLM",
+      "variant": "default",
+      "fromSide": "top",
+      "toSide": "left"
+    },
+    {
+      "id": "research-to-gateway",
+      "from": "research",
+      "to": "gateway",
+      "label": "MCP tool",
+      "variant": "security"
+    },
+    {
+      "id": "gateway-to-mcp",
+      "from": "gateway",
+      "to": "mcp",
+      "label": "ALLOW / 403",
+      "variant": "security"
+    },
+    {
+      "id": "validator-to-otel",
+      "from": "validator",
+      "to": "otel",
+      "label": "spans",
+      "variant": "dashed"
+    },
+    {
+      "id": "otel-to-dashboard",
+      "from": "otel",
+      "to": "dashboard",
+      "label": "POST /ingest",
+      "variant": "emphasis"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Gobernanza y presupuesto",
+      "items": [
+        "SpendLedger bloquea corridas de pago si se alcanza el techo global de USD 5",
+        "GovernancePlugin aplica max_handoffs=3 (LOOP_CAP) y HARD_MAX_HANDOFFS=8 siempre",
+        "Ahorro real medido en bucles: 54 -> 24 saltos (-64.4 % en costo)"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Zero Trust + M-3 Fail-Closed",
+      "items": [
+        "Agent Gateway evalúa identidad SPIFFE y niega approve_refund a research_agent",
+        "403 IDENTITY_VIOLATION es estado terminal en after_tool_callback (M-3)",
+        "Inyecciones directas: 6/6 neutralizadas (2/6 política + 4/6 modelo)"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Observabilidad y Replay offline",
+      "items": [
+        "OpenTelemetry emite spans a dashboard FastAPI (WS /events) y JSONL sanitizado",
+        "Modo --replay reproduce los 3 actos reales sin red ni credenciales",
+        "Spend caps en Cloud Billing (COP) protegen el proyecto dedicado"
+      ]
+    }
+  ]
+}

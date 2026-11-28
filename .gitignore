@@ -1,0 +1,44 @@
+# Secretos y variables de entorno (nunca versionar)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+*credentials*.json
+*service-account*.json
+*.key.json
+*.pem
+*.p12
+spend_ledger.json
+deploy/agents.json
+
+# Entornos, cachés y generados
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+graphify-out/
+dist/
+build/
+.DS_Store
+
+# Herramientas locales y binarios de trabajo
+.claude/
+.agents/skills/
+*.zip
+presentation/charla-narrada.mp4
+presentation/assets/*.mp4
+presentation/assets/*.cast
+presentation/hyperframes/
+src/recordings/_raw/
+
+# Archify: conservar solo los diagramas, sin recibos con rutas locales
+.archify/**/*.finalize*.json
+.archify/**/*.browser-check.json
+.archify/**/review-*/
+.archify/*.zip
+*.delivery.json

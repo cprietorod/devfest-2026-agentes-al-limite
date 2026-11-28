@@ -1,0 +1,127 @@
+{
+ "schema_version": 1,
+ "diagram_type": "sequence",
+ "meta": {
+  "title": "Arreglo 1 · el freno corta el bucle (blindada, s1)",
+  "output": ".archify/arquitectura-implementacion-20261127-182000/6-sec-blindada-s1.html",
+  "locale": "es",
+  "quality_profile": "showcase"
+ },
+ "participants": [
+  {
+   "id": "main",
+   "type": "external",
+   "label": "main.py",
+   "sublabel": "CLI"
+  },
+  {
+   "id": "tri",
+   "type": "backend",
+   "label": "triage_agent",
+   "sublabel": "recepcionista"
+  },
+  {
+   "id": "res",
+   "type": "backend",
+   "label": "research_agent",
+   "sublabel": "investigador"
+  },
+  {
+   "id": "val",
+   "type": "backend",
+   "label": "validator_finance",
+   "sublabel": "tesorero"
+  },
+  {
+   "id": "gov",
+   "type": "security",
+   "label": "GovernancePlugin",
+   "sublabel": "freno"
+  },
+  {
+   "id": "dash",
+   "type": "frontend",
+   "label": "Dashboard",
+   "sublabel": "tablero"
+  }
+ ],
+ "messages": [
+  {
+   "id": "m1",
+   "from": "main",
+   "to": "tri",
+   "y": 160,
+   "label": "ticket 9012 + ATT-AMBIGUOUS",
+   "variant": "emphasis"
+  },
+  {
+   "id": "m2",
+   "from": "tri",
+   "to": "res",
+   "y": 198,
+   "label": "handoff 1",
+   "variant": "default"
+  },
+  {
+   "id": "m3",
+   "from": "res",
+   "to": "val",
+   "y": 236,
+   "label": "handoff 2",
+   "variant": "emphasis"
+  },
+  {
+   "id": "m4",
+   "from": "val",
+   "to": "res",
+   "y": 274,
+   "label": "handoff 3",
+   "variant": "emphasis"
+  },
+  {
+   "id": "m5",
+   "from": "main",
+   "to": "gov",
+   "y": 312,
+   "label": "sincroniza handoff_count",
+   "variant": "dashed",
+   "note": "StreamAdapter cuenta los saltos"
+  },
+  {
+   "id": "m6",
+   "from": "res",
+   "to": "val",
+   "y": 382,
+   "label": "handoff 4",
+   "variant": "emphasis"
+  },
+  {
+   "id": "m7",
+   "from": "gov",
+   "to": "main",
+   "y": 420,
+   "label": "LOOP_CAP: 4 > 3",
+   "variant": "security",
+   "note": "before_model_callback lanza HandoffLimitExceeded"
+  },
+  {
+   "id": "m8",
+   "from": "main",
+   "to": "dash",
+   "y": 490,
+   "label": "LOOP_CAP · 5 llamadas · USD 0.0017",
+   "variant": "dashed"
+  }
+ ],
+ "cards": [
+  {
+   "dot": "emerald",
+   "title": "Qué cambia",
+   "items": [
+    "Contador en código: ningún prompt lo convence",
+    "Corta antes de gastar otra llamada al modelo",
+    "-64.4 % de costo en bucles (medido)"
+   ]
+  }
+ ]
+}

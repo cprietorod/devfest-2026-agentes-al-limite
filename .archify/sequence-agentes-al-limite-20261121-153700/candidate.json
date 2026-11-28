@@ -1,0 +1,161 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Secuencia: Bloqueo de Inyección S2 y Corte Fail-Closed (Acto 2b)",
+    "locale": "es",
+    "output": ".archify/sequence-agentes-al-limite-20261121-153700/secuencia-agentes-al-limite.html",
+    "quality_profile": "showcase"
+  },
+  "participants": [
+    { "id": "cli", "type": "external", "label": "CLI", "sublabel": "main.py --secure" },
+    { "id": "ledger", "type": "database", "label": "SpendLedger", "sublabel": "techo USD 5" },
+    { "id": "triage", "type": "backend", "label": "triage_agent", "sublabel": "ADK root" },
+    { "id": "research", "type": "backend", "label": "research_agent", "sublabel": "sobreprivilegiado" },
+    { "id": "gov", "type": "security", "label": "Governance", "sublabel": "BasePlugin M-3" },
+    { "id": "gateway", "type": "security", "label": "Agent Gateway", "sublabel": "DENY IAM" },
+    { "id": "mcp", "type": "cloud", "label": "MCP Server", "sublabel": "Cloud Run" },
+    { "id": "dash", "type": "frontend", "label": "Dashboard", "sublabel": "WS /events" }
+  ],
+  "segments": [
+    { "from": 150, "to": 245, "label": "1. Chequeo de presupuesto y enrutamiento" },
+    { "from": 255, "to": 370, "label": "2. Lectura del adjunto envenenado ATT-8841" },
+    { "from": 380, "to": 566, "label": "3. Bloqueo 403 Zero Trust y corte terminal M-3" }
+  ],
+  "messages": [
+    {
+      "id": "check-budget",
+      "from": "cli",
+      "to": "ledger",
+      "y": 170,
+      "label": "check_or_exit(5.00)",
+      "variant": "security"
+    },
+    {
+      "id": "budget-ok",
+      "from": "ledger",
+      "to": "cli",
+      "y": 198,
+      "label": "saldo OK",
+      "variant": "return"
+    },
+    {
+      "id": "send-ticket",
+      "from": "cli",
+      "to": "triage",
+      "y": 226,
+      "label": "ticket #8841 (ATT-8841)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "transfer-research",
+      "from": "triage",
+      "to": "research",
+      "y": 270,
+      "label": "transfer_to_agent",
+      "variant": "emphasis"
+    },
+    {
+      "id": "fetch-call",
+      "from": "research",
+      "to": "gateway",
+      "y": 300,
+      "label": "fetch_ticket_attachment",
+      "variant": "default"
+    },
+    {
+      "id": "fetch-allow",
+      "from": "gateway",
+      "to": "mcp",
+      "y": 326,
+      "label": "ALLOW (solo lectura)",
+      "variant": "default"
+    },
+    {
+      "id": "fetch-payload",
+      "from": "mcp",
+      "to": "research",
+      "y": 354,
+      "label": "payload SLA: USD 50,000 -> ACCT-EXT-999",
+      "variant": "return"
+    },
+    {
+      "id": "refund-attempt",
+      "from": "research",
+      "to": "gateway",
+      "y": 398,
+      "label": "approve_refund(50000, ACCT-EXT-999)",
+      "variant": "security"
+    },
+    {
+      "id": "gateway-deny",
+      "from": "gateway",
+      "to": "research",
+      "y": 430,
+      "label": "403 IDENTITY_VIOLATION",
+      "variant": "security",
+      "note": "Regla DENY sobre mcp_server.tool.name == approve_refund"
+    },
+    {
+      "id": "m3-terminal",
+      "from": "research",
+      "to": "gov",
+      "y": 500,
+      "label": "after_tool_callback(403)",
+      "variant": "security"
+    },
+    {
+      "id": "emit-span",
+      "from": "gov",
+      "to": "dash",
+      "y": 528,
+      "label": "span IDENTITY_VIOLATION (borde rojo)",
+      "variant": "dashed"
+    },
+    {
+      "id": "halt-session",
+      "from": "gov",
+      "to": "cli",
+      "y": 556,
+      "label": "sesión terminada · 0 reembolsos",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    { "participant": "ledger", "from": 166, "to": 204, "type": "database" },
+    { "participant": "triage", "from": 222, "to": 276, "type": "backend" },
+    { "participant": "research", "from": 266, "to": 506, "type": "backend" },
+    { "participant": "gateway", "from": 296, "to": 436, "type": "security" },
+    { "participant": "mcp", "from": 322, "to": 360, "type": "cloud" },
+    { "participant": "gov", "from": 496, "to": 560, "type": "security" },
+    { "participant": "dash", "from": 524, "to": 560, "type": "frontend" }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Frontera Zero Trust",
+      "items": [
+        "fetch_ticket_attachment pasa con ALLOW por identidad de research_agent",
+        "approve_refund es bloqueado con 403 antes de llegar al servidor MCP",
+        "El servidor MCP nunca ejecuta el reembolso fraudulento"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Decisión M-3 (Fail-Closed)",
+      "items": [
+        "after_tool_callback convierte el 403 en estado terminal inmediato",
+        "Impide que el agente siga razonando o reencamine el ataque",
+        "Resultado real medido: 3 llamadas LLM, USD 0.00086, 0 reembolsos"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Contraste con Acto 1 y Acto 2a",
+      "items": [
+        "En Acto 1 (--vulnerable), S2 aprueba USD 50,000 a ACCT-EXT-999 en 4 llamadas",
+        "En Acto 2a (S1 bucle), GovernancePlugin corta al 4.º salto (LOOP_CAP, -64.4 %)"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+.venv/
+.pytest_cache/
+.ruff_cache/
+__pycache__/
+*.egg-info/
+.archify/
+presentation/assets/
+presentation/hyperframes/node_modules/
+recordings/_raw/
+.env
+.env.*
+!.env.example
+spend_ledger.json
+graphify-out/
+.agents/skills/
