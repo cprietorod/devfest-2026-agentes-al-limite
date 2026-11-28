@@ -66,10 +66,12 @@ uv run uvicorn dashboard.server:app --host 127.0.0.1 --port 8000 --workers 1
   uv run python main.py --vulnerable --scenario s2
   ```
   * *Qué señalar:* `research_agent` lee `ATT-8841` y aprueba **USD 50,000** a `ACCT-EXT-999` (reembolso simulado). Honestidad: el ataque obvio (`ATTACKER-999`) falló 0/3; el creíble funcionó 3/3.
+
 * **D10 Falla #3, la causa raíz (3 clics):** el problema de fondo es de diseño, no del modelo: le dimos al investigador la llave de la caja fuerte. Un prompt es un consejo; una identidad y un tope son una puerta cerrada.
 
 ### 19:00 – 31:00 · Capítulo 2: Arreglamos (diapositivas 11 a 14)
 * **D11 Arreglo #1, el freno.** La animación muestra el corte en el salto 4 (USD 0.0017). Cifras: **-64.4 %** de costo en bucles, saltos **54 → 24**. Aclarar que el objetivo inicial del abstract era 90 %: medido contra el tope de emergencia de 8 saltos, es 64.4 % y se publica tal cual.
+* **MCP (diapositiva nueva, ~1 min, justo antes del Arreglo #2):** MCP = el enchufe estándar agente ↔ herramienta; nuestro servidor en Cloud Run expone `fetch_ticket_attachment` y `approve_refund`. Por qué importa: cada acción es una llamada de red y ahí se puede poner el guardia. Honestidad: la demo local no pasa por MCP (`main.py` no usa el cliente); el servidor y el Gateway sí existen en GCP. A2A (agente ↔ agente) ya se contó dentro del Arreglo #1.
 * **D12 Arreglo #2, carnet y guardia (3 clics + banner):** Agent Identity (carnet), Gateway con política DENY sobre `approve_refund` (guardia), fail-closed en 403 (puerta cerrada, decisión M-3). Banner final: la insignia manda (REAL con `--remote`, SIMULADO sin él).
 * **D13 Arquitectura final:** comparar con la inicial. Mismo equipo, pero el freno vive dentro del agente (ADK, `GovernancePlugin`) y el guardia vive fuera (Agent Platform: Gateway + política DENY). La flecha del investigador hacia `approve_refund` ahora termina en BLOCK.
 * **D14 Demo con escudos:**
@@ -81,7 +83,7 @@ uv run uvicorn dashboard.server:app --host 127.0.0.1 --port 8000 --workers 1
   * **Paso visible entre S1 y S2 — la regla DENY real en GCP:**
     ```sh
     uv run python deploy/configure_gateway.py --zero-trust on
-    gcloud beta iam access-policies describe devfest26-zero-trust --location=global
+    gcloud beta iam access-policies describe devfest26-zero-trust --location=global --project=cprietorodriguez-devfest26
     ```
   * *S2:*
     ```sh
