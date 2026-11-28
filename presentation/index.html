@@ -1873,6 +1873,35 @@ runner.<span class="n">run_async</span>(
       <aside class="speaker-notes"><p>Tres clics a la derecha. Conectar: el runner es el que ejecuta el ticket y donde enchufamos el plugin de gobernanza (el freno). Nota para el orador: session_service=VertexAI es una simplificación de la diapositiva original; en código real es una clase de servicio de sesión de Vertex AI, y nosotros usamos InMemoryRunner.</p></aside>
     </section>
 
+    <section class="slide" data-theme="arch" data-title="A2A: cómo hablan los agentes entre sí" data-tag="A2A">
+      <div class="slide-inner">
+        <div class="eyebrow-row"><span class="pill pill-agent"><span class="dot"></span>PROTOCOLO · AGENT2AGENT (A2A)</span></div>
+        <h2 class="slide-title">A2A: <span class="accent-agent">cómo hablan los agentes entre sí</span></h2>
+        <div class="code-split">
+          <div style="display:grid;gap:10px">
+            <div class="card frag"><div class="mono accent-agent" style="font-weight:800">QUÉ ES</div><p>Un protocolo abierto para que agentes de <strong>distintos equipos, frameworks o empresas</strong> se encuentren y colaboren por la red.</p></div>
+            <div class="card frag"><div class="mono accent-safe" style="font-weight:800">CÓMO SE ENCUENTRAN</div><p>Cada agente publica una <strong>Agent Card</strong>: un JSON que dice quién es, qué sabe hacer y cómo llamarlo.</p></div>
+            <div class="card frag"><div class="mono accent-warn" style="font-weight:800">A2A Y MCP NO COMPITEN</div><p><strong>MCP:</strong> agente ↔ herramienta. <strong>A2A:</strong> agente ↔ agente.</p></div>
+            <div class="card frag"><div class="mono accent-danger" style="font-weight:800">POR QUÉ NOS IMPORTA</div><p>Entre agentes remotos nadie comparte memoria: el <strong>contador del freno tiene que viajar en el mensaje</strong>.</p></div>
+          </div>
+          <div class="code-win"><div class="code-bar"><span>agents/remote_a2a.py</span><span>metadatos A2A del proyecto</span></div>
+<pre><span class="k">return</span> {
+  <span class="s">"a2a_metadata"</span>: {
+    <span class="s">"handoff_count"</span>: next_handoff_count(state),
+    <span class="s">"governance_enabled"</span>: ...,
+    <span class="s">"zero_trust_enabled"</span>: ...,
+  }
+}
+
+<span class="c"># Cada salto remoto suma 1 al contador:</span>
+<span class="c"># el GovernancePlugin del otro lado lo lee</span>
+<span class="c"># y puede cortar con LOOP_CAP.</span></pre></div>
+        </div>
+        <p class="lede">En la demo local los agentes se llaman dentro del mismo proceso. El código para A2A remoto existe (<span class="inline-code">build_remote_triage_team</span>), pero <span class="inline-code">main.py</span> todavía no lo conecta.</p>
+      </div>
+      <aside class="speaker-notes"><p>Cuatro clics. Idea: ADK es el taller, MCP conecta agentes con herramientas, A2A conecta agentes con agentes. Si preguntan "¿es de Google?": nació en Google y hoy es un estándar abierto. Honestidad: en la demo local los sub-agentes viven en el mismo proceso; el soporte A2A remoto está escrito (agents/remote_a2a.py, con la propagación de handoff_count y las banderas) pero main.py no lo usa, igual que --remote solo cambia la insignia.</p></aside>
+    </section>
+
 <!-- ================================================================
          SLIDE 5: LA HOJA DE RUTA (BITÁCORA DE FALLAS)
          ================================================================ -->
@@ -3061,7 +3090,7 @@ LlmAgent(
     </div>
     <div class="hud-right">
       <button class="hud-btn" id="btnPrev" type="button" aria-label="Diapositiva anterior">←</button>
-      <span class="hud-counter" id="slideCounter">01 / 38</span>
+      <span class="hud-counter" id="slideCounter">01 / 39</span>
       <button class="hud-btn" id="btnNext" type="button" aria-label="Siguiente diapositiva">→</button>
     </div>
   </footer>
@@ -3078,7 +3107,7 @@ LlmAgent(
   <!-- Slide Overview Grid (O) -->
   <section class="overview-modal" id="overviewModal" aria-label="Mapa de diapositivas">
     <div class="overview-header">
-      <h3>Mapa de diapositivas (38)</h3>
+      <h3>Mapa de diapositivas (39)</h3>
       <button class="hud-btn" id="btnCloseOverview" type="button">Esc · Cerrar</button>
     </div>
     <div class="overview-grid" id="overviewGrid"></div>
