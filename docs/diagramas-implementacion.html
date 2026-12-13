@@ -175,7 +175,7 @@ sequenceDiagram
 </pre></div>
 
 <h2 id="g"><span class="tag warn">DISEÑO · GCP</span>3 · Blindada en Google Cloud (lo que está configurado)</h2>
-<p>Piezas que existen en <code>deploy/</code>: servidor MCP en Cloud Run privado, agentes en Agent Runtime con Agent Identity, política IAM DENY en el Gateway y token OIDC por suplantación de SA. Las líneas punteadas son rutas que <code>main.py</code> todavía no usa.</p>
+<p>Piezas que existen en <code>deploy/</code>: servidor MCP en Cloud Run privado, agentes en Agent Runtime con Agent Identity, política IAM DENY en el Gateway y token OIDC por suplantación de SA. Las líneas punteadas son rutas del modo <code>--remote</code>.</p>
 <h3>3.1 Arquitectura</h3>
 <div class="card"><pre class="mermaid">
 flowchart LR
@@ -230,10 +230,9 @@ sequenceDiagram
   Note over MCP: Nunca recibe la llamada
 </pre></div>
 
-<h2 id="h"><span class="tag bad">OJO</span>4 · Hallazgo al revisar el código</h2>
-<div class="note"><b><code>--remote</code> hoy solo cambia la insignia.</b>
-En <code>src/main.py</code>, <code>run_live_scenario</code> siempre arma el equipo local (<code>build_local_team</code>), con las herramientas en memoria. El parámetro <code>remote</code> solo lo usa <code>resolve_origin</code> para pasar de SIMULADO a REAL. <code>build_remote_triage_team</code> no se llama desde ningún lado, y <code>deploy_agents.py</code> solo tiene el modo de prueba <code>t0a</code>.
-Resultado: <code>--secure --remote --scenario s2</code> muestra insignia REAL, pero el 403 sigue saliendo del stub local, no del Gateway.</div>
+<h2 id="h"><span class="tag ok">ACTUALIZADO</span>4 · Estado de <code>--remote</code></h2>
+<div class="note"><b>Corrección.</b> En una revisión anterior, <code>--remote</code> solo cambiaba la insignia. Hoy <code>src/main.py</code> tiene <code>run_remote_scenario</code>: con <code>--remote</code> ejecuta el agente <b>desplegado en Agent Runtime</b> (<code>research_agent</code> en s2, <code>triage_agent</code> en s1) y el 403 sale del Gateway real. Sin <code>--remote</code> todo corre local y el 403 lo emite un stub (insignia SIMULADO).
+Los diagramas de la sección 3 muestran ese diseño; la etiqueta "no cableado" de la imagen es anterior. La corrida de punta a punta no se ensayó en esta revisión.</div>
 <script type="module">
 import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';
 const dark=!matchMedia('(prefers-color-scheme: light)').matches;

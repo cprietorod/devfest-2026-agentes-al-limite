@@ -30,9 +30,9 @@ Proyecto: `<PROJECT_ID>` (número `<PROJECT_NUMBER>`). Base: `docs/t0-results.md
 
 ## Límites que hay que decir en voz alta
 
-- No hay un 403 real del Gateway en Cloud Logging en lo que revisé: `docs/t0-results.md` marca Cloud Trace y la evaluación como pendientes (T-0c). La tarjeta de Logging de la diapositiva 29 queda vacía hasta que exista esa evidencia.
-- `--remote` hoy solo cambia la insignia (ver `docs/diagramas-implementacion.html`, sección 4). No presentar esta consola como "la corrida de la demo" sino como "la infraestructura que dejamos configurada".
-- `deploy/agents.json` tiene `agents` vacío: confirmar que `devfest26-t0a-probe` sigue desplegado.
+- Cloud Logging sí tiene 403 reales del Gateway del 27 de noviembre (POST al servidor MCP). Cloud Trace y la evaluación siguen pendientes (T-0c).
+- `--remote` ejecuta el agente desplegado (ver `docs/diagramas-implementacion.html`, sección 4), pero esa corrida no se ensayó en esta revisión. Presenta la consola como "la infraestructura desplegada el 27 de noviembre", y la corrida como REAL solo si la insignia lo dice.
+- La consola muestra tres agentes desplegados (`devfest26-triage`, `-research`, `-validator-finance`). El Registry muestra `DevFest 2026 MCP Tools` con 0 tools.
 - Sin acceso a la red, usar las capturas y los comandos `gcloud` ya probados.
 
 ## Si algo falla en vivo
